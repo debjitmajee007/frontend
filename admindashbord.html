@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal - PG Finder</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --primary: #8b5cf6;
+            --primary-glow: #7c3aed;
+            --secondary: #3b82f6;
+            --accent: #ec4899;
+            --success: #06b6d4;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --card-gradient: linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            perspective: 1000px;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(139, 92, 246, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(59, 130, 246, 0.15) 0%, transparent 40%);
+            z-index: -2;
+            animation: pulseBackground 10s ease-in-out infinite;
+        }
+
+        @keyframes pulseBackground {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; }
+        }
+
+        .admin-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-3d {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 1.2rem;
+            color: white;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+            animation: rotateLogo 8s linear infinite;
+        }
+
+        @keyframes rotateLogo {
+            0% { transform: rotate3d(1, 1, 1, 0deg); }
+            100% { transform: rotate3d(1, 1, 1, 360deg); }
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: var(--glass-border);
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .logout-btn {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 0.5rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .logout-btn:hover {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: var(--card-gradient);
+            border: 1px solid var(--glass-border);
+            padding: 1.5rem;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+            transform-style: preserve-3d;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-10px) rotateX(5deg);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 20px rgba(139, 92, 246, 0.2);
+            border-color: var(--primary);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: 0.5rem 0;
+            background: linear-gradient(to right, #fff, #a5b4fc);
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 1rem;
+            background: rgba(255,255,255,0.05);
+            padding: 0.5rem;
+            border-radius: 12px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .tab.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);
+        }
+
+        .listings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .pg-card {
+            background: var(--card-gradient);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .pg-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.5);
+            border-color: var(--secondary);
+        }
+
+        .pg-image {
+            height: 200px;
+            width: 100%;
+            background: linear-gradient(45deg, #1e293b, #334155);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: rgba(255,255,255,0.2);
+        }
+
+        .pg-image::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to right, transparent 0%, rgba(255,255,255,0.1) 50%, transparent 100%);
+            transform: skewX(-45deg) translateX(-150%);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            100% { transform: skewX(-45deg) translateX(150%); }
+        }
+
+        .pg-content {
+            padding: 1.5rem;
+        }
+
+        .pg-status-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.4rem 1rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            backdrop-filter: blur(10px);
+            z-index: 10;
+            text-transform: uppercase;
+        }
+
+        .status-pending { background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid #f472b6; }
+        .status-approved { background: rgba(6, 182, 212, 0.2); color: #22d3ee; border: 1px solid #22d3ee; }
+        .status-rejected { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #f87171; }
+
+        .pg-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: white;
+        }
+
+        .pg-detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .pg-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 1.5rem;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+        }
+
+        .btn-view {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        .btn-view:hover { background: white; color: black; }
+
+        .btn-approve {
+            background: linear-gradient(135deg, #06b6d4, #3b82f6);
+            color: white;
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+        }
+        .btn-approve:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(6, 182, 212, 0.5); }
+
+        .btn-reject {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+        .btn-reject:hover { background: var(--accent); color: white; }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active { display: flex; animation: fadeIn 0.3s ease; }
+
+        .modal-card {
+            background: #1e293b;
+            width: 100%;
+            max-width: 800px;
+            border-radius: 24px;
+            border: 1px solid var(--glass-border);
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modal-header {
+            padding: 2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            background: linear-gradient(to right, rgba(139, 92, 246, 0.1), transparent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body { padding: 2rem; }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .info-group label {
+            display: block;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .info-group p {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: white;
+        }
+
+        .amenities-list {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .amenity-tag {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 4rem;
+            color: var(--text-muted);
+            border: 2px dashed var(--glass-border);
+            border-radius: 20px;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        @media (max-width: 768px) {
+            .detail-grid { grid-template-columns: 1fr; }
+            .section-header { flex-direction: column; align-items: flex-start; }
+            .listings-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="admin-nav">
+        <div class="brand">
+            <div class="logo-3d">🏢</div>
+            <span>Admin Portal</span>
+        </div>
+        <div class="user-profile">
+            <span id="adminName">Admin User</span>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+        
+        <!-- STATS ROW -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Listings</div>
+                <div class="stat-value" id="statTotal">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label" style="color: #f472b6;">Pending Review</div>
+                <div class="stat-value" id="statPending" style="text-shadow: 0 0 20px #f472b6;">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label" style="color: #22d3ee;">Active PGs</div>
+                <div class="stat-value" id="statActive" style="text-shadow: 0 0 20px #22d3ee;">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Revenue</div>
+                <div class="stat-value" id="statRevenue">₹0</div>
+            </div>
+        </div>
+
+        <!-- LISTINGS SECTION -->
+        <div class="section-header">
+            <div class="section-title">📋 Listing Management</div>
+            <div class="filter-tabs">
+                <div class="tab active" onclick="filterPGs('all', this)">All</div>
+                <div class="tab" onclick="filterPGs('pending', this)">⏳ Pending</div>
+                <div class="tab" onclick="filterPGs('approved', this)">✅ Approved</div>
+                <div class="tab" onclick="filterPGs('rejected', this)">❌ Rejected</div>
+            </div>
+        </div>
+
+        <div class="listings-grid" id="adminListingsGrid">
+            <div class="empty-state">
+                <h3>Loading System Data...</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- DETAILS MODAL -->
+    <div class="modal-overlay" id="pgModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h2 id="modalTitle">PG Name</h2>
+                    <span id="modalStatus" class="pg-status-badge status-pending">Pending</span>
+                </div>
+                <button class="close-modal" onclick="closeModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="detail-grid">
+                    <div class="info-group">
+                        <label>📧 Owner Email</label>
+                        <p id="modalOwner">owner@example.com</p>
+                    </div>
+                    <div class="info-group">
+                        <label>💰 Monthly Rent</label>
+                        <p id="modalRent">₹ 0</p>
+                    </div>
+                    <div class="info-group">
+                        <label>📍 Location</label>
+                        <p id="modalAddress">Address Details</p>
+                    </div>
+                    <div class="info-group">
+                        <label>📏 Distance to College</label>
+                        <p id="modalDistance">0 km</p>
+                    </div>
+                    <div class="info-group">
+                        <label>👥 Room Type</label>
+                        <p id="modalType">Boys</p>
+                    </div>
+                    <div class="info-group">
+                        <label>⭐ Rating</label>
+                        <p id="modalRating">4.5 / 5</p>
+                    </div>
+                </div>
+
+                <div class="info-group">
+                    <label>📝 Description</label>
+                    <p id="modalDesc" style="font-size: 0.95rem; line-height: 1.6; opacity: 0.8;">No description provided.</p>
+                </div>
+
+                <div class="info-group" style="margin-top: 2rem;">
+                    <label>✨ Amenities</label>
+                    <div class="amenities-list" id="modalAmenities">
+                        <!-- Amenities injected here -->
+                    </div>
+                </div>
+
+                <div class="pg-actions" style="margin-top: 3rem;">
+                    <button id="modalRejectBtn" class="action-btn btn-reject">❌ Reject Listing</button>
+                    <button id="modalApproveBtn" class="action-btn btn-approve">✅ Approve & Publish</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ MOCK DATA ============
+
+            const role = localStorage.getItem('role');
+        if(role == 'admin') {
+            window.location.href = 'admindashbord.html'; // Protect the page
+        }
+
+        const mockPGData = [
+            {
+                id: 1,
+                name: "Shivam PG",
+                city: "Durgapur",
+                address: "123 Main Street, Durgapur",
+                rent: 8000,
+                type: "Boys",
+                rating: 4.5,
+                distance: 2.3,
+                status: "pending",
+                owner: "Shivam Sharma",
+                email: "shivam@gmail.com",
+                phone: "9876543210",
+                description: "Spacious rooms with high-speed WiFi, 24/7 mess facility, and parking available.",
+                facilities: ["WiFi", "Mess", "AC", "Parking", "24/7 Security", "Laundry"]
+            },
+            {
+                id: 2,
+                name: "Royal Boys PG",
+                city: "Durgapur",
+                address: "456 College Road, Durgapur",
+                rent: 7500,
+                type: "Boys",
+                rating: 4.2,
+                distance: 1.8,
+                status: "approved",
+                owner: "Rajesh Kumar",
+                email: "rajesh@gmail.com",
+                phone: "9876543211",
+                description: "Modern PG with comfortable accommodation, excellent mess food, and friendly environment.",
+                facilities: ["WiFi", "AC", "Laundry", "Parking", "Study Room"]
+            },
+            {
+                id: 3,
+                name: "Sai Residency PG",
+                city: "Durgapur",
+                address: "789 Park Avenue, Durgapur",
+                rent: 9000,
+                type: "Mixed",
+                rating: 4.8,
+                distance: 3.1,
+                status: "approved",
+                owner: "Priya Patel",
+                email: "priya@gmail.com",
+                phone: "9876543212",
+                description: "Premium PG with world-class amenities, gym facility, and community events.",
+                facilities: ["WiFi", "Mess", "AC", "Gym", "Parking", "Community Hall", "Security"]
+            },
+            {
+                id: 4,
+                name: "Green View PG",
+                city: "Durgapur",
+                address: "321 Green Lane, Durgapur",
+                rent: 7000,
+                type: "Boys",
+                rating: 4.0,
+                distance: 2.5,
+                status: "pending",
+                owner: "Vikram Singh",
+                email: "vikram@gmail.com",
+                phone: "9876543213",
+                description: "Budget-friendly PG with basic amenities but great location near college.",
+                facilities: ["WiFi", "Mess", "AC", "Parking"]
+            },
+            {
+                id: 5,
+                name: "Krishna PG House",
+                city: "Durgapur",
+                address: "654 Krishna Complex, Durgapur",
+                rent: 8500,
+                type: "Girls",
+                rating: 4.7,
+                distance: 2.0,
+                status: "approved",
+                owner: "Anjali Gupta",
+                email: "anjali@gmail.com",
+                phone: "9876543214",
+                description: "Safe and secure girls PG with strict security measures and comfortable rooms.",
+                facilities: ["WiFi", "Mess", "AC", "Security", "CCTV", "24/7 Guard"]
+            },
+            {
+                id: 6,
+                name: "Nest Accommodation",
+                city: "Durgapur",
+                address: "987 Nest Street, Durgapur",
+                rent: 8000,
+                type: "Mixed",
+                rating: 4.3,
+                distance: 3.5,
+                status: "pending",
+                owner: "Arjun Mishra",
+                email: "arjun@gmail.com",
+                phone: "9876543215",
+                description: "Cozy mixed PG with good ambiance, friendly management, and affordable rates.",
+                facilities: ["WiFi", "Mess", "AC", "Parking", "Gaming Room"]
+            },
+            {
+                id: 7,
+                name: "Sunrise Rooms",
+                city: "Durgapur",
+                address: "111 Sunrise Way, Durgapur",
+                rent: 8500,
+                type: "Girls",
+                rating: 4.6,
+                distance: 1.5,
+                status: "approved",
+                owner: "Meera Nair",
+                email: "meera@gmail.com",
+                phone: "9876543216",
+                description: "Premium girls accommodation with beautiful interior, good food, and excellent service.",
+                facilities: ["WiFi", "Mess", "AC", "Laundry", "Parking", "Yoga Classes"]
+            },
+            {
+                id: 8,
+                name: "Cozy Corner PG",
+                city: "Durgapur",
+                address: "222 Corner Lane, Durgapur",
+                rent: 7500,
+                type: "Boys",
+                rating: 4.1,
+                distance: 2.8,
+                status: "rejected",
+                owner: "Ravi Patel",
+                email: "ravi@gmail.com",
+                phone: "9876543217",
+                description: "Small PG with limited amenities but low cost.",
+                facilities: ["WiFi", "Mess", "AC"]
+            }
+        ];
+
+        // ============ INITIALIZE ============
+        let allPGs = JSON.parse(localStorage.getItem('ownerPGs')) || mockPGData;
+        const grid = document.getElementById('adminListingsGrid');
+        const modal = document.getElementById('pgModal');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Save mock data to localStorage if empty
+            if (!localStorage.getItem('ownerPGs')) {
+                localStorage.setItem('ownerPGs', JSON.stringify(mockPGData));
+                allPGs = mockPGData;
+            }
+            
+            renderStats();
+            renderPGs('all');
+            
+            // Set Admin Name
+            const user = JSON.parse(localStorage.getItem('user')) || { name: 'Admin' };
+            document.getElementById('adminName').textContent = user.name || 'Admin User';
+        });
+
+        // ============ RENDER STATS ============
+        function renderStats() {
+            const pending = allPGs.filter(pg => pg.status === 'pending').length;
+            const approved = allPGs.filter(pg => pg.status === 'approved').length;
+            const totalRevenue = allPGs.filter(pg => pg.status === 'approved').reduce((sum, pg) => sum + pg.rent, 0);
+
+            document.getElementById('statTotal').textContent = allPGs.length;
+            document.getElementById('statPending').textContent = pending;
+            document.getElementById('statActive').textContent = approved;
+            document.getElementById('statRevenue').textContent = `₹${totalRevenue.toLocaleString()}`;
+        }
+
+        // ============ RENDER GRID ============
+        function renderPGs(filter) {
+            grid.innerHTML = '';
+            
+            let filtered = allPGs;
+            if (filter !== 'all') {
+                filtered = allPGs.filter(pg => pg.status === filter);
+            }
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="empty-state"><h3>📭 No ${filter} listings found.</h3></div>`;
+                return;
+            }
+
+            filtered.forEach(pg => {
+                const card = document.createElement('div');
+                card.className = 'pg-card';
+
+                // Emoji for different types
+                const typeEmoji = pg.type === 'Boys' ? '👨' : pg.type === 'Girls' ? '👩' : '👥';
+                
+                card.innerHTML = `
+                    <div class="pg-image">
+                        ${typeEmoji}
+                        <span class="pg-status-badge status-${pg.status}">${pg.status.toUpperCase()}</span>
+                    </div>
+                    <div class="pg-content">
+                        <div class="pg-title">${pg.name}</div>
+                        <div class="pg-detail-row">
+                            <span>📍 ${pg.city}</span>
+                            <span>💰 ₹${pg.rent}/mo</span>
+                        </div>
+                        <div class="pg-detail-row">
+                            <span>⭐ ${pg.rating} rating</span>
+                            <span>${pg.type}</span>
+                        </div>
+                        <div class="pg-actions">
+                            <button class="action-btn btn-view" onclick="openModal(${pg.id})">🔍 Inspect</button>
+                            ${pg.status === 'pending' ? `
+                                <button class="action-btn btn-approve" onclick="updateStatus(${pg.id}, 'approved')">✅ Approve</button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // ============ FILTER TABS ============
+        function filterPGs(status, btn) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            renderPGs(status);
+        }
+
+        // ============ MODAL LOGIC ============
+        function openModal(id) {
+            const pg = allPGs.find(p => p.id === id);
+            if (!pg) return;
+
+            document.getElementById('modalTitle').textContent = pg.name;
+            document.getElementById('modalStatus').className = `pg-status-badge status-${pg.status}`;
+            document.getElementById('modalStatus').textContent = pg.status.toUpperCase();
+            
+            document.getElementById('modalOwner').textContent = pg.email;
+            document.getElementById('modalRent').textContent = `₹ ${pg.rent} / month`;
+            document.getElementById('modalAddress').textContent = pg.address;
+            document.getElementById('modalDistance').textContent = `${pg.distance} km from college`;
+            document.getElementById('modalType').textContent = pg.type;
+            document.getElementById('modalRating').textContent = `${pg.rating} / 5.0`;
+            document.getElementById('modalDesc').textContent = pg.description;
+
+            // Amenities
+            const amContainer = document.getElementById('modalAmenities');
+            amContainer.innerHTML = '';
+            if (pg.facilities && pg.facilities.length > 0) {
+                pg.facilities.forEach(f => {
+                    amContainer.innerHTML += `<span class="amenity-tag">✓ ${f}</span>`;
+                });
+            } else {
+                amContainer.innerHTML = '<span style="color:var(--text-muted)">No specific amenities listed.</span>';
+            }
+
+            // Bind Buttons
+            const approveBtn = document.getElementById('modalApproveBtn');
+            const rejectBtn = document.getElementById('modalRejectBtn');
+
+            approveBtn.onclick = () => { updateStatus(id, 'approved'); closeModal(); };
+            rejectBtn.onclick = () => { updateStatus(id, 'rejected'); closeModal(); };
+
+            if (pg.status === 'approved') {
+                approveBtn.textContent = '✅ Already Approved';
+                approveBtn.disabled = true;
+                approveBtn.style.opacity = '0.5';
+            } else {
+                approveBtn.textContent = '✅ Approve & Publish';
+                approveBtn.disabled = false;
+                approveBtn.style.opacity = '1';
+            }
+
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        // Close on outside click
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        // ============ UPDATE STATUS ============
+        function updateStatus(id, newStatus) {
+            const index = allPGs.findIndex(p => p.id === id);
+            if (index !== -1) {
+                allPGs[index].status = newStatus;
+                localStorage.setItem('ownerPGs', JSON.stringify(allPGs));
+                renderStats();
+                renderPGs(document.querySelector('.tab.active').textContent.toLowerCase());
+                
+                // Show feedback
+                const message = newStatus === 'approved' ? '✅ Listing approved successfully!' : '❌ Listing rejected.';
+                alert(message);
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('role');
+            localStorage.removeItem('user');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
